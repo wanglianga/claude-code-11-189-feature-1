@@ -1,0 +1,44 @@
+{
+  "scriptName": "换乘方向与东口入口",
+  "title": "换乘广播（新旧两版共用同一稿名）",
+  "segmentMs": 800,
+  "sampleRate": 16000,
+  "segments": [
+    {
+      "index": 1,
+      "role": "换乘方向",
+      "text": "请从东侧通道换乘。"
+    },
+    {
+      "index": 2,
+      "role": "入口",
+      "text": "请使用东口进站。"
+    }
+  ],
+  "versions": [
+    {
+      "id": "R1",
+      "label": "旧版",
+      "files": [
+        "R1-a.wav",
+        "R1-b.wav"
+      ],
+      "markerHz": [
+        260,
+        340
+      ]
+    },
+    {
+      "id": "R2",
+      "label": "现行版",
+      "files": [
+        "R2-a.wav",
+        "R2-b.wav"
+      ],
+      "markerHz": [
+        440,
+        520
+      ]
+    }
+  ]
+}

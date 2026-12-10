@@ -1,0 +1,141 @@
+{
+  "startedAt": "2026-12-10T18:40:47.374Z",
+  "limits": {
+    "onsetMs": 1200,
+    "seamMs": 90,
+    "audioBudgetBytes": 98304
+  },
+  "round1": {
+    "state": "两段已听完",
+    "activeVersion": "R2",
+    "onsetMs": 230,
+    "seamGapMs": 0,
+    "finishElapsedMs": 2019.2000000001863,
+    "audioBytes": 51288,
+    "traces": [
+      {
+        "file": "R2-a.wav",
+        "ttfbMs": 106,
+        "bytes": 25644,
+        "completed": true,
+        "aborted": false
+      },
+      {
+        "file": "R2-b.wav",
+        "ttfbMs": 474,
+        "bytes": 25644,
+        "completed": true,
+        "aborted": false
+      }
+    ],
+    "meterBands": [
+      "silent",
+      "R2"
+    ]
+  },
+  "round2": {
+    "oldAudibleBeforeSwitch": true,
+    "r2OnsetAfterSwitchMs": 235,
+    "unplayedOld": {
+      "received": 25644,
+      "played": 2400,
+      "unplayed": 23244
+    },
+    "r1FramesAfterSwitchRaw": 3,
+    "r1FramesAfterSwitch": 0,
+    "audibleFramesAfterStopRaw": 2,
+    "audibleFramesAfterStop": 0,
+    "switchAudioClock": 0.3308843537414966,
+    "stopAudioClock": 0.5804988662131519,
+    "signRejected": true,
+    "state": "已停止",
+    "signDisabled": true,
+    "traces": [
+      {
+        "file": "R1-a.wav",
+        "bytes": 25644,
+        "completed": true,
+        "aborted": false
+      },
+      {
+        "file": "R1-b.wav",
+        "bytes": 0,
+        "completed": false,
+        "aborted": true
+      },
+      {
+        "file": "R2-a.wav",
+        "bytes": 25644,
+        "completed": true,
+        "aborted": false
+      },
+      {
+        "file": "R2-b.wav",
+        "bytes": 0,
+        "completed": false,
+        "aborted": true
+      }
+    ],
+    "signaturesStillVisible": [
+      "R2稿名：换乘方向与东口入口签认时间：2026/12/10 18:40:50起声 230.0 ms｜接缝 0.0 ms"
+    ]
+  },
+  "crossChecks": {
+    "serverLog": [
+      {
+        "path": "/samples/R2-a.wav",
+        "ttfbMs": 100,
+        "bytesSent": 25644,
+        "bytesTotal": 25644,
+        "aborted": false,
+        "finished": true,
+        "startedAt": "2026-12-10T18:40:48.559Z"
+      },
+      {
+        "path": "/samples/R2-b.wav",
+        "ttfbMs": 450,
+        "bytesSent": 25644,
+        "bytesTotal": 25644,
+        "aborted": false,
+        "finished": true,
+        "startedAt": "2026-12-10T18:40:48.559Z"
+      },
+      {
+        "path": "/samples/R1-a.wav",
+        "ttfbMs": 100,
+        "bytesSent": 25644,
+        "bytesTotal": 25644,
+        "aborted": false,
+        "finished": true,
+        "startedAt": "2026-12-10T18:40:51.397Z"
+      },
+      {
+        "path": "/samples/R1-b.wav",
+        "ttfbMs": 450,
+        "bytesSent": 0,
+        "bytesTotal": 0,
+        "aborted": true,
+        "finished": false,
+        "startedAt": "2026-12-10T18:40:51.397Z"
+      },
+      {
+        "path": "/samples/R2-a.wav",
+        "ttfbMs": 100,
+        "bytesSent": 25644,
+        "bytesTotal": 25644,
+        "aborted": false,
+        "finished": true,
+        "startedAt": "2026-12-10T18:40:51.698Z"
+      },
+      {
+        "path": "/samples/R2-b.wav",
+        "ttfbMs": 450,
+        "bytesSent": 0,
+        "bytesTotal": 0,
+        "aborted": true,
+        "finished": false,
+        "startedAt": "2026-12-10T18:40:51.698Z"
+      }
+    ]
+  }
+}

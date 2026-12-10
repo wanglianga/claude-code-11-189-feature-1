@@ -1,0 +1,28 @@
+{
+  "name": "station-transfer-audition-console",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "serve:release": "node server/throttle-server.mjs",
+    "gen:samples": "node scripts/generate-samples.mjs",
+    "test:e2e": "node scripts/e2e/run.mjs",
+    "shot": "node scripts/e2e/screenshot.mjs"
+  },
+  "dependencies": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.0",
+    "@vitejs/plugin-react": "4.4.1",
+    "playwright": "1.65.2",
+    "typescript": "5.8.3",
+    "vite": "6.3.5"
+  }
+}
