@@ -1,141 +1,263 @@
 {
-  "startedAt": "2026-12-10T18:40:47.374Z",
+  "startedAt": "2026-12-10T23:44:59.308Z",
   "limits": {
-    "onsetMs": 1200,
-    "seamMs": 90,
-    "audioBudgetBytes": 98304
+    "coldOpenMs": 1200,
+    "guideArrivalMs": 900,
+    "guideMinMs": 550,
+    "restoreMs": 180,
+    "passiveShiftPx": 8,
+    "onsetMs": 1200
   },
-  "round1": {
-    "state": "两段已听完",
-    "activeVersion": "R2",
-    "onsetMs": 230,
-    "seamGapMs": 0,
-    "finishElapsedMs": 2019.2000000001863,
-    "audioBytes": 51288,
-    "traces": [
-      {
-        "file": "R2-a.wav",
-        "ttfbMs": 106,
-        "bytes": 25644,
-        "completed": true,
-        "aborted": false
-      },
-      {
-        "file": "R2-b.wav",
-        "ttfbMs": 474,
-        "bytes": 25644,
-        "completed": true,
-        "aborted": false
-      }
-    ],
-    "meterBands": [
-      "silent",
-      "R2"
-    ]
-  },
-  "round2": {
-    "oldAudibleBeforeSwitch": true,
-    "r2OnsetAfterSwitchMs": 235,
-    "unplayedOld": {
-      "received": 25644,
-      "played": 2400,
-      "unplayed": 23244
+  "roundA": {
+    "label": "轮 A：竖屏冷开 · 不展开注音转横屏 · 短稿直接续听",
+    "cold": {
+      "elapsed": 182.79999999701977,
+      "readable": true,
+      "inFirstScreen": true,
+      "bodyReadableMs": 153.69999999925494
     },
-    "r1FramesAfterSwitchRaw": 3,
-    "r1FramesAfterSwitch": 0,
-    "audibleFramesAfterStopRaw": 2,
-    "audibleFramesAfterStop": 0,
-    "switchAudioClock": 0.3308843537414966,
-    "stopAudioClock": 0.5804988662131519,
-    "signRejected": true,
-    "state": "已停止",
-    "signDisabled": true,
-    "traces": [
-      {
-        "file": "R1-a.wav",
-        "bytes": 25644,
-        "completed": true,
-        "aborted": false
+    "opAtRotate": {
+      "guideOpsAtRotate": 0,
+      "expandedAtRotate": false
+    },
+    "seg2": {
+      "state": "playing",
+      "currentSegment": 2,
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.45
       },
-      {
-        "file": "R1-b.wav",
-        "bytes": 0,
-        "completed": false,
-        "aborted": true
+      "metrics": {
+        "bodyReadableMs": 153.69999999925494,
+        "guideRequestedAt": 146.29999999701977,
+        "guideArrivedAt": 758.5999999977648,
+        "guideWaitMs": 612.3000000007451,
+        "restoreMs": 32.9,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": null,
+        "guideOps": 0,
+        "resumeOps": 0,
+        "lastRotation": {
+          "phase": "landscape",
+          "at": 1428.5,
+          "visibleSegment": 2
+        },
+        "lastRead": {
+          "segment": 2,
+          "guideOps": 0
+        }
       },
-      {
-        "file": "R2-a.wav",
-        "bytes": 25644,
-        "completed": true,
-        "aborted": false
+      "sustainedBands": [
+        "R2"
+      ]
+    },
+    "offsetBefore": 0.45,
+    "stopped": {
+      "state": "stopped",
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.48
       },
-      {
-        "file": "R2-b.wav",
-        "bytes": 0,
-        "completed": false,
-        "aborted": true
+      "metrics": {
+        "bodyReadableMs": 153.69999999925494,
+        "guideRequestedAt": 146.29999999701977,
+        "guideArrivedAt": 758.5999999977648,
+        "guideWaitMs": 612.3000000007451,
+        "restoreMs": 32.9,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": null,
+        "guideOps": 0,
+        "resumeOps": 0,
+        "lastRotation": {
+          "phase": "landscape",
+          "at": 1428.5,
+          "visibleSegment": 2
+        },
+        "lastRead": {
+          "segment": 2,
+          "guideOps": 0
+        }
       }
-    ],
-    "signaturesStillVisible": [
-      "R2稿名：换乘方向与东口入口签认时间：2026/12/10 18:40:50起声 230.0 ms｜接缝 0.0 ms"
-    ]
+    },
+    "resumed": {
+      "state": "playing",
+      "currentSegment": 2,
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.54
+      },
+      "metrics": {
+        "bodyReadableMs": 153.69999999925494,
+        "guideRequestedAt": 146.29999999701977,
+        "guideArrivedAt": 758.5999999977648,
+        "guideWaitMs": 612.3000000007451,
+        "restoreMs": 32.9,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": null,
+        "guideOps": 0,
+        "resumeOps": 1,
+        "lastRotation": {
+          "phase": "landscape",
+          "at": 1428.5,
+          "visibleSegment": 2
+        },
+        "lastRead": {
+          "segment": 2,
+          "guideOps": 0
+        }
+      },
+      "sustainedBands": [
+        "R2"
+      ]
+    },
+    "guide": {
+      "longText": "Eastbound interchange. Use the east-side passage; the west exit is for leaving the station only.",
+      "shortText": "Please enter through the East Gate.",
+      "longSlotPx": 72,
+      "shortSlotPx": 28,
+      "blankPx": 0,
+      "reservedPx": 52,
+      "classLabels": [
+        "长稿读音 · 需展开边听边看",
+        "短稿读音 · 多数情况可直接续听"
+      ]
+    },
+    "readingOps": {
+      "guideOpsBeforeResume": 0,
+      "resumeOps": 1
+    }
   },
-  "crossChecks": {
-    "serverLog": [
-      {
-        "path": "/samples/R2-a.wav",
-        "ttfbMs": 100,
-        "bytesSent": 25644,
-        "bytesTotal": 25644,
-        "aborted": false,
-        "finished": true,
-        "startedAt": "2026-12-10T18:40:48.559Z"
+  "roundB": {
+    "label": "轮 B：横屏冷开 · 横屏展开注音 · 到齐前转回竖屏 · 长稿展开续听",
+    "cold": {
+      "elapsed": 197.69999999925494,
+      "readable": true,
+      "inFirstScreen": false,
+      "bodyReadableMs": 168.79999999701977
+    },
+    "opAtRotate": {
+      "guideOpsAtRotate": 1,
+      "expandedAtRotate": true,
+      "arrivedBeforeExpand": "no",
+      "arrivedAtRotate": "no"
+    },
+    "seg2": {
+      "state": "playing",
+      "currentSegment": 2,
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.15
       },
-      {
-        "path": "/samples/R2-b.wav",
-        "ttfbMs": 450,
-        "bytesSent": 25644,
-        "bytesTotal": 25644,
-        "aborted": false,
-        "finished": true,
-        "startedAt": "2026-12-10T18:40:48.559Z"
+      "metrics": {
+        "bodyReadableMs": 168.79999999701977,
+        "guideRequestedAt": 161.89999999850988,
+        "guideArrivedAt": 768.2999999970198,
+        "guideWaitMs": 606.3999999985099,
+        "restoreMs": 33,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": 52,
+        "guideOps": 1,
+        "resumeOps": 0,
+        "lastRotation": {
+          "phase": "portrait",
+          "at": 611.6999999992549,
+          "visibleSegment": 1
+        },
+        "lastRead": {
+          "segment": 1,
+          "guideOps": 1
+        }
       },
-      {
-        "path": "/samples/R1-a.wav",
-        "ttfbMs": 100,
-        "bytesSent": 25644,
-        "bytesTotal": 25644,
-        "aborted": false,
-        "finished": true,
-        "startedAt": "2026-12-10T18:40:51.397Z"
+      "sustainedBands": [
+        "R2"
+      ]
+    },
+    "offsetBefore": 0.15,
+    "stopped": {
+      "state": "stopped",
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.2
       },
-      {
-        "path": "/samples/R1-b.wav",
-        "ttfbMs": 450,
-        "bytesSent": 0,
-        "bytesTotal": 0,
-        "aborted": true,
-        "finished": false,
-        "startedAt": "2026-12-10T18:40:51.397Z"
-      },
-      {
-        "path": "/samples/R2-a.wav",
-        "ttfbMs": 100,
-        "bytesSent": 25644,
-        "bytesTotal": 25644,
-        "aborted": false,
-        "finished": true,
-        "startedAt": "2026-12-10T18:40:51.698Z"
-      },
-      {
-        "path": "/samples/R2-b.wav",
-        "ttfbMs": 450,
-        "bytesSent": 0,
-        "bytesTotal": 0,
-        "aborted": true,
-        "finished": false,
-        "startedAt": "2026-12-10T18:40:51.698Z"
+      "metrics": {
+        "bodyReadableMs": 168.79999999701977,
+        "guideRequestedAt": 161.89999999850988,
+        "guideArrivedAt": 768.2999999970198,
+        "guideWaitMs": 606.3999999985099,
+        "restoreMs": 33,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": 52,
+        "guideOps": 1,
+        "resumeOps": 0,
+        "lastRotation": {
+          "phase": "portrait",
+          "at": 611.6999999992549,
+          "visibleSegment": 1
+        },
+        "lastRead": {
+          "segment": 1,
+          "guideOps": 1
+        }
       }
-    ]
+    },
+    "resumed": {
+      "state": "playing",
+      "currentSegment": 2,
+      "anchor": {
+        "version": "R2",
+        "segment": 2,
+        "offsetSec": 0.26
+      },
+      "metrics": {
+        "bodyReadableMs": 168.79999999701977,
+        "guideRequestedAt": 161.89999999850988,
+        "guideArrivedAt": 768.2999999970198,
+        "guideWaitMs": 606.3999999985099,
+        "restoreMs": 33,
+        "maxPassiveShiftPx": 0,
+        "blankHeightPx": 0,
+        "slotReservedPx": 52,
+        "guideOps": 1,
+        "resumeOps": 1,
+        "lastRotation": {
+          "phase": "portrait",
+          "at": 611.6999999992549,
+          "visibleSegment": 1
+        },
+        "lastRead": {
+          "segment": 1,
+          "guideOps": 1
+        }
+      },
+      "sustainedBands": [
+        "R2"
+      ]
+    },
+    "guide": {
+      "longText": "Eastbound interchange. Use the east-side passage; the west exit is for leaving the station only.",
+      "shortText": "Please enter through the East Gate.",
+      "longSlotPx": 72,
+      "shortSlotPx": 28,
+      "blankPx": 0,
+      "reservedPx": 52,
+      "classLabels": [
+        "长稿读音 · 需展开边听边看",
+        "短稿读音 · 多数情况可直接续听"
+      ]
+    },
+    "readingOps": {
+      "guideOpsBeforeResume": 1,
+      "resumeOps": 1
+    }
   }
 }

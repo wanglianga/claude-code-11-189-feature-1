@@ -9,11 +9,18 @@ export const NET_PROFILE = {
   rttMs: 100,
   secondSegmentExtraMs: 350,
   chunkBytes: 8 * 1024,
+  // 补充读音（guide.json）额外 600ms 才“到齐”，模拟正文先出、读音后到
+  guideDelayMs: 600,
 }
 
 // 校听台只会请求 /samples 下的 wav；仅对这些音频流做成型，其它静态资源直发。
 export function isShapedAudio(pathname) {
   return /^\/samples\/.+\.wav$/.test(pathname)
+}
+
+// 补充读音按题面约 600ms 到齐；稿件（manifest）不延迟，保证正文立即可读。
+export function isDelayedGuide(pathname) {
+  return pathname === '/samples/guide.json'
 }
 
 // 第一段（*-a.wav）：100ms TTFB；第二段（*-b.wav）：100+350ms TTFB。

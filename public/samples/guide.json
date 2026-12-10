@@ -1,0 +1,14 @@
+{
+  "segments": [
+    {
+      "index": 1,
+      "class": "long",
+      "text": "Eastbound interchange. Use the east-side passage; the west exit is for leaving the station only."
+    },
+    {
+      "index": 2,
+      "class": "short",
+      "text": "Please enter through the East Gate."
+    }
+  ]
+}

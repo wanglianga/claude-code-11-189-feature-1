@@ -155,3 +155,77 @@ table.traces { width: 100%; border-collapse: collapse; font-size: 13px; }
   color: var(--muted);
 }
 .event-log code { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* —— 分段读稿 · 转屏续听 —— */
+.sheet-card { scroll-margin-top: 12px; }
+.sheet-meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.segment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.segment-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  scroll-margin-top: 12px;
+  scroll-margin-bottom: 12px;
+}
+.segment-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.segment-index { color: var(--accent); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.segment-title { font-size: 16px; font-weight: 600; }
+.segment-role { color: var(--muted); font-size: 13px; }
+.segment-text { margin: 6px 0 0; font-size: 17px; }
+.guide-slot {
+  overflow: hidden;
+  /* 无高度过渡：槽位高度由内联 style 一次定死，到齐只换内容 */
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 22px;
+  border-radius: 6px;
+}
+.guide-slot[data-arrived="no"] { background: repeating-linear-gradient(45deg, #263447, #263447 6px, #223040 6px, #223040 12px); }
+.guide-text { margin: 6px 0 0; }
+.guide-wait { margin: 6px 0 0; font-style: italic; }
+.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.toggle-guide, .resume { padding: 8px 14px; font-size: 14px; }
+.blank-note { color: var(--muted); font-size: 12px; }
+
+/* 横屏时把读稿排成两栏，转屏后同一段仍在视野内 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .segment-list { flex-direction: row; }
+  .segment-card { flex: 1 1 0; min-width: 0; }
+  .sheet-actions { position: sticky; bottom: 0; background: var(--panel); padding: 8px 0; }
+}
+.entry-action {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-color: var(--accent);
+  align-self: center;
+  flex: 0 0 auto;
+}
+.segment-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 24px;
+}
+.segment-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  min-height: 26px;
+}
+.entry-state { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.segment-guide-class { margin: 2px 0 0; color: var(--muted); font-size: 12px; }

@@ -4,7 +4,7 @@ import http from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join, normalize, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isShapedAudio, serveShapedAudio, requestLog, resetRequestLog } from './shape-audio.mjs'
+import { isShapedAudio, isDelayedGuide, serveShapedAudio, requestLog, resetRequestLog, NET_PROFILE } from './shape-audio.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const ROOT = normalize(join(here, '..', 'release'))
@@ -45,6 +45,27 @@ const server = http.createServer(async (req, res) => {
       return
     }
     await serveShapedAudio(req, res, file)
+    return
+  }
+
+  // 补充读音延迟 600ms 到齐：正文先出，读音后到；与 VO 网络下的同义行为一致。
+  if (isDelayedGuide(pathname)) {
+    const { guideDelayMs } = NET_PROFILE
+    const file = join(ROOT, 'samples', 'guide.json')
+    await new Promise((resolve) => setTimeout(resolve, guideDelayMs))
+    try {
+      const body = await readFile(file)
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': body.length,
+        'Cache-Control': 'no-store',
+        'X-Guide-Delay-ms': String(guideDelayMs),
+      })
+      res.end(body)
+    } catch {
+      res.writeHead(404)
+      res.end()
+    }
     return
   }
 

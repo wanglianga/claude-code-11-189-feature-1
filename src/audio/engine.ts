@@ -1,8 +1,11 @@
 import type {
+  ConsoleMetrics,
   EngineSnapshot,
   FetchTrace,
   Manifest,
   MeterFrame,
+  PlaybackAnchor,
+  RotationPhase,
   Signature,
   TimelineEvent,
   VersionId,
@@ -17,6 +20,19 @@ const MARKERS: Record<VersionId, [number, number]> = {
   R1: [260, 340],
   R2: [440, 520],
 }
+
+// 一段正在播出的录音，用音频时钟定位：startAtSec 是它在 AudioContext 时钟上的起点，
+// offsetSec 是调度时使用的缓冲内偏移（续听时非 0）。
+interface SegmentRun {
+  version: VersionId
+  segment: 1 | 2
+  node: AudioBufferSourceNode
+  startAtSec: number
+  offsetSec: number
+}
+
+// 缓冲内偏移保留两位小数即可覆盖“续听位置一致”的核对精度（10ms 级）
+const roundOffset = (sec: number) => Math.round(sec * 100) / 100
 
 export function classifyFrame(power: number, hz: number): MeterFrame['band'] {
   if (power < AUDIBLE_POWER) return 'silent'
@@ -63,6 +79,29 @@ export class AuditionEngine {
   private switchAudioClock: number | null = null
   private stopAudioClock: number | null = null
 
+  // 分段播放时间线：每段录音一条，用音频时钟而不是 performance.now() 定位，
+  // 转屏、切视口都不会改动它，因此“当前段 / 正在播放的声音 / 续听位置”始终同源。
+  private runs: SegmentRun[] = []
+  // 解码后的音频缓存：续听时按偏移重放，不重新取音、不重新解码。
+  private buffers = new Map<string, AudioBuffer>()
+  // 停止/换版瞬间的续听锚点；resume() 从这里接着播。
+  private savedAnchor: PlaybackAnchor | null = null
+  private ticker: number | null = null
+  private metrics: ConsoleMetrics = {
+    bodyReadableMs: null,
+    guideRequestedAt: null,
+    guideArrivedAt: null,
+    guideWaitMs: null,
+    restoreMs: null,
+    maxPassiveShiftPx: 0,
+    blankHeightPx: null,
+    slotReservedPx: null,
+    guideOps: 0,
+    resumeOps: 0,
+    lastRotation: null,
+    lastRead: null,
+  }
+
   private listeners = new Set<() => void>()
   private emitQueued = false
   private snapshotCache: EngineSnapshot | null = null
@@ -102,17 +141,27 @@ export class AuditionEngine {
       lastReject: this.lastReject,
       switchAudioClock: this.switchAudioClock,
       stopAudioClock: this.stopAudioClock,
+      playbackAnchor: this.currentAnchor(),
+      metrics: { ...this.metrics },
     }
   }
 
   private emit() {
-    if (this.emitQueued) return
-    this.emitQueued = true
-    queueMicrotask(() => {
-      this.emitQueued = false
-      this.snapshotCache = this.buildSnapshot()
-      for (const fn of this.listeners) fn()
-    })
+    // 高频来源（50ms 播放轮询 + 25ms 监测帧）不必逐条推给界面；
+    // 快照永远按需重建，转屏、点击、停止等事件仍立即刷新。
+    if (!this.emitQueued) {
+      this.emitQueued = true
+      queueMicrotask(() => {
+        this.emitQueued = false
+        this.flush()
+      })
+    }
+  }
+
+  // 直接把最新快照推给界面（供低频事件与轮询使用）
+  private flush() {
+    this.snapshotCache = this.buildSnapshot()
+    for (const fn of this.listeners) fn()
   }
 
   private log(kind: string, detail?: string) {
@@ -147,7 +196,8 @@ export class AuditionEngine {
       this.meter.push(frame)
       // 控制内存：校听很短，保留最近 4000 帧（100 秒）足够回查
       if (this.meter.length > 4000) this.meter.shift()
-      this.emit()
+      // 播放中由 100ms 轮询统一刷新；空闲时补一次，避免监测条停更
+      if (this.ticker === null) this.emit()
     }
     monitor.connect(context.destination)
     this.ctx = context
@@ -231,6 +281,77 @@ export class AuditionEngine {
       }
     }
     this.sources.clear()
+    this.runs = []
+    this.stopTicker()
+  }
+
+  // 当前播放在音频时钟上的位置：段号 + 段内偏移。转屏/换屏只读它，不改它。
+  private currentAnchor(): PlaybackAnchor | null {
+    if (!this.ctx) return this.savedAnchor
+    const now = this.ctx.currentTime
+    // 取最后一个已起声的段：第一段播完、第二段开始后，正在播放的是第二段
+    let run: SegmentRun | null = null
+    for (const r of this.runs) if (now >= r.startAtSec) run = r
+    if (run) {
+      const offsetSec = run.offsetSec + (now - run.startAtSec)
+      const buffer = this.buffers.get(`${run.version}-${run.segment}`)
+      const max = buffer?.duration ?? Infinity
+      return { version: run.version, segment: run.segment, offsetSec: roundOffset(Math.max(0, Math.min(max, offsetSec))) }
+    }
+    // 已排程但尚未起声（20ms 调度余量内）：按起点算 0
+    const upcoming = this.runs[0]
+    if (upcoming) return { version: upcoming.version, segment: upcoming.segment, offsetSec: roundOffset(upcoming.offsetSec) }
+    return this.savedAnchor
+  }
+
+  private scheduleRun(
+    buffer: AudioBuffer, version: VersionId, segment: 1 | 2,
+    atSec: number, offsetSec: number, onEnd?: () => void, fadeIn = false,
+  ): AudioBufferSourceNode {
+    const node = this.ctx!.createBufferSource()
+    node.buffer = buffer
+    if (fadeIn) {
+      // 续听从段内偏移起声，若从静音直接切进行波中间会有“哒”声；10ms 淡入抹掉这个台阶
+      const gain = this.ctx!.createGain()
+      gain.gain.setValueAtTime(0, atSec)
+      gain.gain.linearRampToValueAtTime(1, atSec + 0.01)
+      node.connect(gain)
+      gain.connect(this.monitor!)
+    } else {
+      node.connect(this.monitor!)
+    }
+    this.sources.add(node)
+    this.runs.push({ version, segment, node, startAtSec: atSec, offsetSec })
+    this.buffers.set(`${version}-${segment}`, buffer)
+    // 退出 runs 的清理对每个节点都做：否则已播完的段会被当作“正在播放”的锚点
+    node.onended = () => {
+      this.sources.delete(node)
+      this.runs = this.runs.filter((r) => r.node !== node)
+      if (this.runs.length === 0) this.stopTicker()
+      onEnd?.()
+    }
+    node.start(atSec, offsetSec)
+    this.startTicker()
+    // 立即刷新一次：轮询 100ms 才第一次更新太晚，界面需要马上看到本段的偏移
+    this.flush()
+    return node
+  }
+
+  // 播放位置轮询（50ms）：刷新界面上的“当前段 + 续听偏移”，转屏后界面回读同一数值。
+  private startTicker() {
+    if (this.ticker !== null) return
+    // 100ms 轮询：只在停止按钮被按下时抓锚点，纯展示刷新无需太高频率
+    this.ticker = window.setInterval(() => {
+      const anchor = this.currentAnchor()
+      if (anchor && anchor.segment !== this.currentSegment) this.currentSegment = anchor.segment
+      this.flush()
+    }, 100)
+  }
+
+  private stopTicker() {
+    if (this.ticker === null) return
+    window.clearInterval(this.ticker)
+    this.ticker = null
   }
 
   // 试听指定版本。调用期间再次点击任意版本（或停止）会通过 sessionToken 让本流程失效：
@@ -242,6 +363,7 @@ export class AuditionEngine {
     this.stopAudioClock = null
     this.abortAllFetches()
     this.stopAllSources()
+    this.savedAnchor = null
 
     this.activeVersion = version
     this.finishedVersion = null
@@ -267,11 +389,7 @@ export class AuditionEngine {
 
     // 第一段：留出一个量子的调度余量，立即起声
     const startAt = context.currentTime + 0.02
-    const source1 = context.createBufferSource()
-    source1.buffer = buffer1
-    source1.connect(this.monitor!)
-    this.sources.add(source1)
-    source1.start(startAt)
+    this.scheduleRun(buffer1, version, 1, startAt, 0)
     this.state = 'playing'
     this.currentSegment = 1
     this.log('segment-1-scheduled', version)
@@ -282,16 +400,13 @@ export class AuditionEngine {
 
     // 第二段精确排在第一段尾点，接缝由 Web Audio 时钟保证，不依赖事件回调
     const seamAt = startAt + buffer1.duration
-    const source2 = context.createBufferSource()
-    source2.buffer = buffer2
-    source2.connect(this.monitor!)
-    this.sources.add(source2)
-    source2.onended = () => {
-      this.sources.delete(source2)
+    this.scheduleRun(buffer2, version, 2, seamAt, 0, () => {
       if (token !== this.sessionToken) return
       this.state = 'finished'
       this.finishedVersion = version
       this.currentSegment = 2
+      // 播完后锚点记为段尾（duration）：再次停止/续听时如实显示“已到段尾”，resume() 会回该段起点重听
+      this.savedAnchor = { version, segment: 2, offsetSec: roundOffset(buffer2?.duration ?? 0.8) }
       this.finishedAt = performance.now()
       this.emit()
       // onended 可能早于最后一个 25ms worklet 窗的消息到达，等 6 个窗再做实测计量
@@ -299,11 +414,58 @@ export class AuditionEngine {
         if (token !== this.sessionToken) return
         this.computeAuditMetrics(version, token, startAt, seamAt)
       }, 150)
-    }
-    source2.start(seamAt)
+    })
     this.currentSegment = 2
     this.log('segment-2-scheduled', version)
     this.emit()
+  }
+
+  // 从停止位置续听：不重新取音、不重新解码，按音频时钟偏移从新节点接着播。
+  // 返回续听用的锚点，供界面核对“当前段 + 声音 + 位置”一致。
+  resume(): PlaybackAnchor | null {
+    const anchor = this.savedAnchor
+    if (!anchor || !this.ctx || !this.monitor) return null
+    // 播完的尾点续听等价于从 0 重听该段
+    if (anchor.offsetSec >= 0.79) anchor.offsetSec = 0
+    const buffer = this.buffers.get(`${anchor.version}-${anchor.segment}`)
+    if (!buffer) return null
+    const token = ++this.sessionToken
+    this.stopAllSources()
+    const at = this.ctx.currentTime + 0.05
+    this.scheduleRun(buffer, anchor.version, anchor.segment, at, anchor.offsetSec, () => {
+      // 从段中续听到段尾后，若还有下一段，自然接续
+      if (token !== this.sessionToken) return
+      if (anchor.segment === 1) {
+        const next = this.buffers.get(`${anchor.version}-2`)
+        if (next) {
+          this.scheduleRun(next, anchor.version, 2, at + buffer.duration, 0, () => {
+            if (token !== this.sessionToken) return
+            this.state = 'finished'
+            this.finishedVersion = anchor.version
+            this.currentSegment = 2
+            this.emit()
+          })
+          this.currentSegment = 2
+        }
+      } else {
+        this.state = 'finished'
+        this.finishedVersion = anchor.version
+        this.currentSegment = 2
+        this.savedAnchor = { version: anchor.version, segment: 2, offsetSec: roundOffset(buffer.duration) }
+      }
+      this.emit()
+    }, true)
+    this.activeVersion = anchor.version
+    this.currentSegment = anchor.segment
+    this.state = 'playing'
+    this.savedAnchor = null
+    this.metrics.resumeOps += 1
+    this.log('resume', `${anchor.version} seg${anchor.segment} @${anchor.offsetSec.toFixed(2)}s`)
+    this.emit()
+    // 返回续听起点的读数（未减去已消耗的 50ms 调度余量，供界面立刻核对段号+偏移）
+    const now = this.ctx.currentTime
+    const consumed = Math.max(0, anchor.offsetSec - (now - at))
+    return { version: anchor.version, segment: anchor.segment, offsetSec: roundOffset(consumed) }
   }
 
   private computeAuditMetrics(version: VersionId, token: number, startAt: number, seamAt: number) {
@@ -346,16 +508,84 @@ export class AuditionEngine {
   }
 
   stop(): void {
+    // 先按音频时钟抓一份续听锚点，再停机；续听时从该偏移重新起声。
+    // 已自然播完时 live 锚点为空，保留播完时落下的锚点（段尾→续听时回到该段起点），不要清空。
+    if (this.state === 'playing') {
+      const live = this.currentAnchor()
+      if (live) this.savedAnchor = live
+    }
     ++this.sessionToken
     this.stopAudioClock = this.ctx?.currentTime ?? null
     this.abortAllFetches()
     this.stopAllSources()
     this.state = 'stopped'
-    this.currentSegment = 0
+    // 停止后“当前段”保留在续听锚点所在的段，界面与续听核对读到同一编号
+    this.currentSegment = this.savedAnchor?.segment ?? 0
     this.signableVersion = null // 停在中间不得签认
     this.finishedVersion = null
-    this.log('stop')
+    this.log('stop', this.savedAnchor ? `@${this.savedAnchor.segment}:${this.savedAnchor.offsetSec.toFixed(2)}s` : undefined)
     this.emit()
+  }
+
+  // 停止后是否还有可续听位置
+  get resumable(): boolean {
+    return this.state === 'stopped' && this.savedAnchor !== null
+  }
+
+  // —— 监听台界面侧写入的预算度量（只增不改历史；供自动化回读）——
+
+  noteBodyReadable(ms: number) {
+    this.metrics.bodyReadableMs = ms
+    this.emit()
+  }
+
+  noteGuideRequested(at: number) {
+    this.metrics.guideRequestedAt = at
+    this.emit()
+  }
+
+  noteGuideArrived(at: number) {
+    this.metrics.guideArrivedAt = at
+    this.metrics.guideWaitMs = this.metrics.guideRequestedAt === null ? null : at - this.metrics.guideRequestedAt
+    this.emit()
+  }
+
+  noteGuideOp() {
+    this.metrics.guideOps += 1
+    this.emit()
+  }
+
+  notePassiveShift(px: number) {
+    if (px > this.metrics.maxPassiveShiftPx) {
+      this.metrics.maxPassiveShiftPx = Math.round(px * 100) / 100
+      this.emit()
+    }
+  }
+
+  noteBlankHeight(px: number) {
+    this.metrics.blankHeightPx = Math.round(px * 100) / 100
+    this.emit()
+  }
+
+  noteSlotReserved(px: number) {
+    this.metrics.slotReservedPx = Math.round(px * 100) / 100
+    this.emit()
+  }
+
+  noteRotation(phase: RotationPhase, at: number, visibleSegment: number | null) {
+    this.metrics.lastRotation = { phase, at, visibleSegment }
+    this.emit()
+  }
+
+  noteRestore(ms: number, visibleSegment: number | null) {
+    this.metrics.restoreMs = Math.round(ms * 100) / 100
+    this.metrics.lastRead = { segment: visibleSegment ?? 0, guideOps: this.metrics.guideOps }
+    this.emit()
+  }
+
+  // 外部核对读取当前快照（不含 meter 全量，避免大对象拷贝）
+  anchorSnapshot(): PlaybackAnchor | null {
+    return this.currentAnchor()
   }
 
   // 签认。未完整听完时拒绝并留痕，按钮本身也会禁用，双保险。

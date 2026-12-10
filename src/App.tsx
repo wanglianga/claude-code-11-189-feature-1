@@ -1,6 +1,7 @@
-import { useSyncExternalStore, useState } from 'react'
+import { useSyncExternalStore, useState, useEffect, useMemo } from 'react'
 import type { AuditionEngine } from './audio/engine'
-import type { EngineSnapshot, Manifest } from './audio/types'
+import type { EngineSnapshot, Manifest, ManifestSegment, GuidePayload } from './audio/types'
+import { ProofreadingSheet } from './ProofreadingSheet'
 
 const STATE_TEXT: Record<EngineSnapshot['state'], string> = {
   idle: '待校听',
@@ -14,11 +15,67 @@ function formatClock(ms: number): string {
   return new Date(ms).toLocaleString('zh-CN', { hour12: false })
 }
 
-export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Manifest }) {
+// 停止后锚点保留在段内偏移；播放中锚点随音频时钟推进。已到段尾时显示“段尾·可重听本段”。
+function offsetLabel(snap: EngineSnapshot): string {
+  const a = snap.playbackAnchor
+  if (!a) return '—'
+  if (a.offsetSec >= 0.79) return '段尾 · 可重听本段'
+  return `${a.offsetSec.toFixed(2)} s`
+}
+
+export function App({ engine, manifest, initialReadsheet }: {
+  engine: AuditionEngine
+  manifest: Manifest
+  // index.html 内联的稿件（或构建期注入），正文冷开即读，不等读音请求
+  initialReadsheet?: ManifestSegment[]
+}) {
   const snap = useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   const signable = snap.signableVersion !== null && snap.state === 'finished'
   // 读稿门控：未勾选确认前，两个试听按钮一律禁用
   const [readAck, setReadAck] = useState(false)
+
+  // —— 分段读稿：正文先出，读音约晚 600ms 到齐 ——
+  const segments = useMemo<ManifestSegment[]>(
+    () => initialReadsheet && initialReadsheet.length ? initialReadsheet : manifest.segments,
+    [initialReadsheet, manifest.segments],
+  )
+  const [guide, setGuide] = useState<GuidePayload | null>(null)
+  const [guideArrivedAt, setGuideArrivedAt] = useState<number | null>(null)
+  const [expandedGuide, setExpandedGuide] = useState(false)
+
+  useEffect(() => {
+    const requestedAt = performance.now()
+    engine.noteGuideRequested(requestedAt)
+    let cancelled = false
+    void fetch('./samples/guide.json', { cache: 'no-store' })
+      .then((r) => r.json() as Promise<GuidePayload>)
+      .then((payload) => {
+        if (cancelled) return
+        const at = performance.now()
+        setGuide(payload)
+        setGuideArrivedAt(at)
+        engine.noteGuideArrived(at)
+      })
+      .catch(() => {
+        // 读音请求失败时，正文仍可读；不阻塞校听
+      })
+    return () => { cancelled = true }
+  }, [engine])
+
+  const guideMap = useMemo(() => {
+    if (!guide) return null
+    return new Map(guide.segments.map((g) => [g.index, { class: g.class, text: g.text }]))
+  }, [guide])
+
+  const activeSegment = snap.playbackAnchor?.segment ?? snap.currentSegment ?? 0
+  const currentOffsetSec = snap.playbackAnchor?.offsetSec ?? null
+  const playing = snap.state === 'playing'
+  const resumable = snap.state === 'stopped' && engine.resumable
+
+  // 停止后续听：引擎按音频时钟偏移重放，不重新取音
+  const onResume = () => {
+    engine.resume()
+  }
 
   return (
     <main>
@@ -31,9 +88,9 @@ export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Ma
       <section className="card script-card" aria-label="广播原稿">
         <h2>① 先读稿</h2>
         <ol className="script-lines">
-          {manifest.segments.map((seg) => (
+          {segments.map((seg) => (
             <li key={seg.index}>
-              <span className="seg-role">第 {seg.index} 段 · {seg.role}</span>
+              <span className="seg-role">第 {seg.index} 段 · {seg.title} · {seg.role}</span>
               <span className="seg-text">{seg.text}</span>
             </li>
           ))}
@@ -52,6 +109,20 @@ export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Ma
         </label>
       </section>
 
+      <ProofreadingSheet
+        engine={engine}
+        segments={segments}
+        guide={guideMap}
+        guideArrivedAt={guideArrivedAt}
+        activeSegment={activeSegment || 1}
+        currentOffsetSec={currentOffsetSec}
+        playing={playing}
+        expandedGuide={expandedGuide}
+        onToggleGuide={() => { setExpandedGuide((v) => !v); engine.noteGuideOp() }}
+        onResume={onResume}
+        resumable={resumable}
+      />
+
       <section className="card" aria-label="校听操作">
         <h2>② 选版 · 完整校听 · 停止 · 签认</h2>
         <div className="tools">
@@ -67,6 +138,7 @@ export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Ma
           <div><span>状态</span><strong data-testid="state">{STATE_TEXT[snap.state]}</strong></div>
           <div><span>当前版本</span><strong data-testid="active-version">{snap.activeVersion ?? '—'}</strong></div>
           <div><span>当前段落</span><strong data-testid="segment">{snap.currentSegment === 0 ? '—' : `第 ${snap.currentSegment} 段`}</strong></div>
+          <div><span>续听位置（段内）</span><strong data-testid="offset">{offsetLabel(snap)}</strong></div>
           <div><span>可签认版本</span><strong data-testid="signable">{snap.signableVersion ?? '不可签认'}</strong></div>
           <div>
             <span>点击→实际起声</span>

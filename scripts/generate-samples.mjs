@@ -53,10 +53,41 @@ const manifest = {
   segmentMs: 800,
   sampleRate: SAMPLE_RATE,
   segments: [
-    { index: 1, role: '换乘方向', text: '请从东侧通道换乘。' },
-    { index: 2, role: '入口', text: '请使用东口进站。' },
+    // 同一句标题可重复：两段都以“换乘”为题，值班员按段号区分
+    {
+      index: 1,
+      role: '换乘方向',
+      title: '换乘',
+      text: '请从东侧通道换乘。',
+      guideClass: 'long',
+    },
+    {
+      index: 2,
+      role: '入口',
+      title: '换乘',
+      text: '请使用东口进站。',
+      guideClass: 'short',
+    },
   ],
   versions: [],
+}
+
+// 补充读音载荷：约晚 600ms 到齐（server 对 guide.json 施加 600ms 延迟，与附件 sample_host.py 同语义）。
+// 长稿读音超过一行、需展开边听边看；短稿一行内即可读完，多数情况直接续听。
+const guide = {
+  segments: [
+    {
+      index: 1,
+      class: 'long',
+      text:
+        'Eastbound interchange. Use the east-side passage; the west exit is for leaving the station only.',
+    },
+    {
+      index: 2,
+      class: 'short',
+      text: 'Please enter through the East Gate.',
+    },
+  ],
 }
 
 await mkdir(OUT_DIR, { recursive: true })
@@ -73,4 +104,5 @@ for (const v of VERSIONS) {
   manifest.versions.push({ id: v.id, label: v.label, files, markerHz: v.markers })
 }
 await writeFile(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2))
-console.log('manifest.json 已写出')
+await writeFile(join(OUT_DIR, 'guide.json'), JSON.stringify(guide, null, 2))
+console.log('manifest.json / guide.json 已写出')

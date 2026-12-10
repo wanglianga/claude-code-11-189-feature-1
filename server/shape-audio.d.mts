@@ -5,6 +5,7 @@ export const NET_PROFILE: {
   rttMs: number
   secondSegmentExtraMs: number
   chunkBytes: number
+  guideDelayMs: number
 }
 
 export interface ShapedRequestEntry {
@@ -20,6 +21,7 @@ export interface ShapedRequestEntry {
 export const requestLog: ShapedRequestEntry[]
 export function resetRequestLog(): void
 export function isShapedAudio(pathname: string): boolean
+export function isDelayedGuide(pathname: string): boolean
 export function audioTtfbMs(pathname: string): number
 export function serveShapedAudio(
   req: http.IncomingMessage,
